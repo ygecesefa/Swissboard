@@ -40,7 +40,7 @@ public class MainActivity extends Activity {
     private Settings s;
     private EditText box;
     private RadioGroup rg;
-    private RadioButton rbText, rbDucky;
+    private RadioButton rbText, rbDucky, rbLive;
     private TextView hidChip, status, current;
     private Button btnPlay, btnPause, btnStop, btnFromStart;
     private boolean applyingMode;
@@ -239,6 +239,15 @@ public class MainActivity extends Activity {
         return l;
     }
 
+    /** Anlık mod: tam fiziksel klavye ekranı (BIOS vb. için). */
+    private void openLive() {
+        applyModeUi(); // geri dönünce önceki mod seçili kalsın
+        if (busy) { setStatus(L.t("Live keyboard can't be opened while playing.", "Oynatma sürerken anlık klavye açılamaz."), true); return; }
+        storeBox();
+        s.save(this);
+        startActivity(new Intent(this, KeyboardActivity.class));
+    }
+
     private void openSettings() {
         if (busy) { setStatus(L.t("Settings can't be opened while playing.", "Oynatma sürerken ayarlar açılamaz."), true); return; }
         storeBox();
@@ -300,7 +309,11 @@ public class MainActivity extends Activity {
         rg.setPadding(dp(4), dp(4), dp(4), dp(4));
         rbText = segment(L.t("Text", "Metin"));
         rbDucky = segment("Ducky");
-        rg.addView(rbText); rg.addView(rbDucky);
+        rbLive = segment(L.t("Live", "Anlık"));
+        rbText.setPadding(dp(14), dp(8), dp(14), dp(8));
+        rbDucky.setPadding(dp(14), dp(8), dp(14), dp(8));
+        rbLive.setPadding(dp(14), dp(8), dp(14), dp(8));
+        rg.addView(rbText); rg.addView(rbDucky); rg.addView(rbLive);
         // Mod satırı: Metin/Ducky solda, Switch ⇄ PC düğmesi sağda
         LinearLayout modes = new LinearLayout(this);
         modes.setGravity(Gravity.CENTER_VERTICAL);
@@ -425,7 +438,11 @@ public class MainActivity extends Activity {
 
         setContentView(root);
 
-        rg.setOnCheckedChangeListener((g, id) -> { if (!applyingMode) setMode(id == rbDucky.getId()); });
+        rg.setOnCheckedChangeListener((g, id) -> {
+            if (applyingMode) return;
+            if (id == rbLive.getId()) { openLive(); return; }
+            setMode(id == rbDucky.getId());
+        });
         swMode.setOnCheckedChangeListener((c, on) -> { if (!applyingMode) setDeviceMode(on); });
         applyModeUi();
         updateButtons();
@@ -468,13 +485,13 @@ public class MainActivity extends Activity {
 
     private void refreshHidChip() {
         final boolean nin = s.nintendo;
-        final int lay = s.layout;
+        final String lay = s.keyMap().name;
         new Thread(() -> {
             boolean ok;
             try { ok = Hid.get().isReady(nin); } catch (IOException e) { ok = false; }
             final boolean r = ok;
             ui.post(() -> {
-                String kb = nin ? "" : (lay == 0 ? " · TR-Q" : " · US");
+                String kb = nin ? "" : " · " + lay;
                 hidChip.setText(r ? "● " + L.t("Ready", "Hazır") + kb : "○ " + L.t("Set up", "Kur"));
                 hidChip.setTextColor(r ? Ui.OK : Ui.ERR);
             });

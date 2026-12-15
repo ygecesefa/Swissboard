@@ -36,7 +36,7 @@ public class SettingsActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private TextView hidStatus;
     private EditText[] timing;
-    private Spinner profileSpin, layoutSpin;
+    private Spinner profileSpin;
     private CheckBox cbNintendo;
     private EditText maxLenField;
     private CheckBox trimBox;
@@ -296,8 +296,14 @@ public class SettingsActivity extends Activity {
 
         // --- Klavye ---
         header(L.t("Keyboard", "Klavye"));
-        layoutSpin = spinner(L.t("Keyboard layout on the target device:", "Hedef cihazdaki klavye düzeni:"), new String[]{L.t("Turkish Q", "Türkçe Q"), L.t("English (US)", "İngilizce (US)")}, s.layout);
-        commits.add(() -> s.layout = layoutSpin.getSelectedItemPosition());
+        note(L.t("Keyboard layout on the target device:", "Hedef cihazdaki klavye düzeni:"));
+        Button lay = new Button(this);
+        Ui.pill(lay, Ui.SOFT, Ui.INK);
+        KeyMap.Info li = KeyMap.info(s.layout);
+        lay.setText((li == null ? s.layout : li.label()) + "  ▾");
+        lay.setOnClickListener(v -> LayoutPicker.show(this, s.layout, i -> { s.layout = i.id; lay.setText(i.label() + "  ▾"); }));
+        root.addView(lay);
+        check(L.t("Vibrate on key press (Live keyboard)", "Tuşa basınca titreşim (Anlık klavye)"), s.haptic, v -> s.haptic = v);
         check(L.t("Transliterate Turkish letters (ş→s, ı→i …)", "Türkçe harfleri sadeleştir (ş→s, ı→i …)"), s.ascii, v -> s.ascii = v);
 
         // --- Hız ---

@@ -15,12 +15,22 @@ public class Hid {
 
     public static final String KBD = "/dev/hidg0";
     public static final String PAD = "/dev/hidg1";
+    /** Fare düğümü: hidg numarası değişebildiği için fonksiyonun kendi dev numarasından oluşturulur. */
+    public static final String MOUSE = "/dev/hidg_mouse";
     private static final String SAVED = "/data/local/tmp/usbklavye_saved";
 
     // Standart boot klavye (modüldeki keyboard-desc.bin ile aynı)
     private static final int[] KBD_DESC = hex(
         "05 01 09 06 a1 01 05 07 19 e0 29 e7 15 00 25 01 75 01 95 08 81 02 95 01 75 08 81 03 95 05 75 01" +
         " 05 08 19 01 29 05 91 02 95 01 75 03 91 03 95 06 75 08 15 00 25 65 05 07 19 00 29 65 81 00 c0");
+    // PC modu: aynı klavye, ama tuş aralığı 0-255 (Brezilya/Japon ek tuşları 0x87, 0x89 için)
+    private static final int[] KBD_DESC_PC = hex(
+        "05 01 09 06 a1 01 05 07 19 e0 29 e7 15 00 25 01 75 01 95 08 81 02 95 01 75 08 81 03 95 05 75 01" +
+        " 05 08 19 01 29 05 91 02 95 01 75 03 91 03 95 06 75 08 15 00 26 ff 00 05 07 19 00 2a ff 00 81 00 c0");
+    // Standart boot fare: 3 düğme, göreli X/Y, tekerlek (4 bayt rapor)
+    private static final int[] MOUSE_DESC = hex(
+        "05 01 09 02 a1 01 09 01 a1 00 05 09 19 01 29 03 15 00 25 01 95 03 75 01 81 02 95 01 75 05 81 03" +
+        " 05 01 09 30 09 31 09 38 15 81 25 7f 75 08 95 03 81 06 c0 c0");
     // Switch kumandası (eski script'teki GAMEPAD_DESCRIPTOR ile aynı)
     private static final int[] PAD_DESC = hex(
         "05 01 09 05 a1 01 15 00 25 01 35 00 45 01 75 01 95 10 05 09 19 01 29 10" +
@@ -36,7 +46,7 @@ public class Hid {
     public static final int HAT_NONE = 8;
 
     private final RootShell sh = new RootShell();
-    private boolean kbdOpen = false, padOpen = false;
+    private boolean kbdOpen = false, padOpen = false, mouseOpen = false;
 
     private static int[] hex(String s) {
         String[] p = s.trim().split("\\s+");
@@ -68,10 +78,12 @@ public class Hid {
                 "if [ ! -d $G ]; then echo \"" + L.t("ERROR: $G missing (kernel lacks ConfigFS gadget support)", "HATA: $G yok (çekirdek ConfigFS gadget desteklemiyor)") + "\"; false; else",
                 "echo \"config: $C  UDC: $U\"",
                 "echo '' > $G/UDC 2>/dev/null; sleep 1",
-                "rm -f $C/hid.gs1 $C/hid.pad 2>/dev/null; rmdir $G/functions/hid.pad 2>/dev/null; rmdir $G/functions/hid.gs1 2>/dev/null",
-                "mkfn hid.gs1 1 1 8 '" + oct(KBD_DESC) + "' && ln -s $G/functions/hid.gs1 $C/hid.gs1 || echo '" + L.t("ERROR: could not create HID function (CONFIG_USB_CONFIGFS_F_HID may be missing)", "HATA: hid fonksiyonu oluşturulamadı (CONFIG_USB_CONFIGFS_F_HID yok olabilir)") + "'",
+                "rm -f $C/hid.gs1 $C/hid.pad $C/hid.mouse 2>/dev/null; rmdir $G/functions/hid.pad 2>/dev/null; rmdir $G/functions/hid.mouse 2>/dev/null; rmdir $G/functions/hid.gs1 2>/dev/null",
+                "mkfn hid.gs1 1 1 8 '" + oct(KBD_DESC_PC) + "' && ln -s $G/functions/hid.gs1 $C/hid.gs1 || echo '" + L.t("ERROR: could not create HID function (CONFIG_USB_CONFIGFS_F_HID may be missing)", "HATA: hid fonksiyonu oluşturulamadı (CONFIG_USB_CONFIGFS_F_HID yok olabilir)") + "'",
+                "mkfn hid.mouse 2 1 4 '" + oct(MOUSE_DESC) + "' && ln -s $G/functions/hid.mouse $C/hid.mouse || echo '" + L.t("WARNING: mouse function could not be created", "UYARI: fare fonksiyonu oluşturulamadı") + "'",
                 "echo \"$U\" > $G/UDC || echo '" + L.t("ERROR: could not bind UDC", "HATA: UDC bağlanamadı") + "'",
                 "sleep 1; mk 0; ls -l " + KBD,
+                "rm -f " + MOUSE + "; D=$(cat $G/functions/hid.mouse/dev 2>/dev/null); [ -n \"$D\" ] && mknod " + MOUSE + " c ${D%%:*} ${D##*:} && chmod 666 " + MOUSE + " && ls -l " + MOUSE,
                 "fi");
         }
         String vid = s.vid.trim(), pid = s.pid.trim();
@@ -105,7 +117,7 @@ public class Hid {
             "S=" + SAVED,
             "echo '' > $G/UDC 2>/dev/null; sleep 1",
             "for c in $G/configs/*; do for l in $c/hid.*; do [ -L \"$l\" ] && rm -f \"$l\"; done; done",
-            "rmdir $G/functions/hid.pad 2>/dev/null; rmdir $G/functions/hid.gs1 2>/dev/null",
+            "rmdir $G/functions/hid.pad 2>/dev/null; rmdir $G/functions/hid.mouse 2>/dev/null; rmdir $G/functions/hid.gs1 2>/dev/null; rm -f " + MOUSE,
             "if [ -f $S ]; then",
             "  while read k a b; do case $k in",
             "    VID) echo $a > $G/idVendor;; PID) echo $a > $G/idProduct;;",
@@ -128,15 +140,22 @@ public class Hid {
         return sh.run(c, 15000).ok();
     }
 
+    /** Fare (yalnız PC modunda kurulur) hazır mı? */
+    public synchronized boolean mouseReady() throws IOException {
+        return sh.run("[ -c " + MOUSE + " ] && [ -L /config/usb_gadget/g1/configs/*/hid.mouse ]", 15000).ok();
+    }
+
     public synchronized RootShell.Result setup(Settings s) throws IOException {
         closeFds();
         RootShell.Result id = checkRoot();
         if (!id.out.contains("uid=0")) throw new IOException(L.t("could not get root: ", "root alınamadı: ") + id.out);
+        statePath = null;
         return sh.run(setupScript(s), 40000);
     }
 
     public synchronized RootShell.Result teardown() throws IOException {
         closeFds();
+        statePath = null;
         return sh.run(teardownScript(), 40000);
     }
 
@@ -154,11 +173,18 @@ public class Hid {
         padOpen = true;
     }
 
+    private void openMouse() throws IOException {
+        if (mouseOpen && sh.isAlive()) return;
+        RootShell.Result r = sh.run("exec 5>" + MOUSE, 5000);
+        if (!r.ok()) throw new IOException(L.t("mouse could not be opened (PC mode → Set up HID): ", "fare açılamadı (PC modu → HID Kur): ") + r.out);
+        mouseOpen = true;
+    }
+
     public synchronized void closeFds() {
         if (sh.isAlive()) {
-            try { sh.run("exec 3>&- 4>&-", 3000); } catch (IOException ignored) {}
+            try { sh.run("exec 3>&- 4>&- 5>&-", 3000); } catch (IOException ignored) {}
         }
-        kbdOpen = padOpen = false;
+        kbdOpen = padOpen = mouseOpen = false;
     }
 
     private static final String KBD_RELEASE = oct(new int[8]);
@@ -166,6 +192,15 @@ public class Hid {
     public synchronized void report(int mod, int key) throws IOException {
         openKbd();
         write("printf '" + oct(new int[]{mod, 0, key, 0, 0, 0, 0, 0}) + "' >&3");
+    }
+
+    /** Aynı anda en fazla 6 tuş (6KRO boot raporu). */
+    public synchronized void reportKeys(int mod, int[] keys) throws IOException {
+        openKbd();
+        int[] r = new int[8];
+        r[0] = mod & 0xff;
+        for (int i = 0; i < keys.length && i < 6; i++) r[2 + i] = keys[i] & 0xff;
+        write("printf '" + oct(r) + "' >&3");
     }
 
     public synchronized void release() throws IOException {
@@ -180,6 +215,14 @@ public class Hid {
         write(cmd + "printf '" + oct(new int[]{mod, 0, key, 0, 0, 0, 0, 0}) + "' >&3 && printf '" + KBD_RELEASE + "' >&3");
     }
 
+    /** Fare raporu: düğmeler (bit0 sol, bit1 sağ, bit2 orta), dx, dy, tekerlek (-127..127). */
+    public synchronized void mouse(int buttons, int dx, int dy, int wheel) throws IOException {
+        openMouse();
+        write("printf '" + oct(new int[]{buttons & 7, clamp(dx), clamp(dy), clamp(wheel)}) + "' >&5");
+    }
+
+    private static int clamp(int v) { return Math.max(-127, Math.min(127, v)) & 0xff; }
+
     /** Kumanda raporu: butonlar (u16 LE), hat, lx, ly, rx, ry, 0 */
     public synchronized void pad(int buttons, int hat) throws IOException {
         openPad();
@@ -187,16 +230,46 @@ public class Hid {
         write("printf '" + oct(r) + "' >&4");
     }
 
+    /** Hedef (PC/Switch) USB cihazını kabul etmediyse yazma: bazı çekirdekler bağlantı yokken hidg'ye yazınca çöküyor. */
+    public static class NotConnected extends IOException {
+        public NotConnected(String m) { super(m); }
+    }
+
+    private String statePath;
+
+    private String statePath() throws IOException {
+        if (statePath != null) return statePath;
+        RootShell.Result r = sh.run("U=$(cat /config/usb_gadget/g1/UDC 2>/dev/null); [ -z \"$U\" ] && U=$(ls /sys/class/udc | head -n1); echo /sys/class/udc/$U/state", 5000);
+        String p = r.out.trim();
+        if (p.endsWith("/state") && !p.contains("//")) statePath = p;
+        return p;
+    }
+
+    /** USB durumu: configured = hedef cihazı kabul etti. */
+    public synchronized String usbState() throws IOException {
+        RootShell.Result r = sh.run("cat " + statePath() + " 2>/dev/null", 5000);
+        return r.out.trim();
+    }
+
     private void write(String cmd) throws IOException {
         RootShell.Result r;
+        String sp = statePath();
+        String guarded = "read st < " + sp + " 2>/dev/null; if [ \"$st\" = configured ]; then " + cmd + "; else echo \"NOTCONF $st\"; false; fi";
         try {
-            r = sh.run(cmd, 5000);
+            r = sh.run(guarded, 5000);
         } catch (IOException e) {
-            kbdOpen = padOpen = false;
+            kbdOpen = padOpen = mouseOpen = false;
             throw e;
         }
         if (!r.ok()) {
-            kbdOpen = padOpen = false;
+            if (r.out.startsWith("NOTCONF")) {
+                String st = r.out.substring(7).trim();
+                throw new NotConnected(L.t("Not connected: the PC/console hasn't accepted the USB device (USB state: ",
+                        "Bağlı değil: PC/konsol USB cihazını kabul etmedi (USB durumu: ")
+                        + (st.isEmpty() ? "?" : st) + L.t("). Nothing was sent. Plug the cable into a running PC.",
+                        "). Hiçbir şey gönderilmedi. Kabloyu açık bir PC'ye tak."));
+            }
+            kbdOpen = padOpen = mouseOpen = false;
             throw new IOException(L.t("write error: ", "yazma hatası: ") + (r.out.isEmpty() ? L.t("code ", "kod ") + r.code : r.out)
                     + L.t("\nIs the USB cable connected? If needed: Settings > Set up HID.", "\nUSB kablosu takılı mı? Gerekirse Ayarlar > HID Kur."));
         }

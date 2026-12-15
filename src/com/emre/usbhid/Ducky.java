@@ -173,6 +173,8 @@ public class Ducky {
                             if (t.length() == 1) {
                                 char c = t.charAt(0);
                                 KeyMap.Stroke st = map.get(Character.isLetter(c) ? Character.toLowerCase(c) : c);
+                                // Kiril/Arap vb. düzenlerde "CTRL c" gibi kısayollar US tuş yerine gider
+                                if (st == null) st = KeyMap.us().get(Character.toLowerCase(c));
                                 if (st == null) throw new IllegalArgumentException(L.t("key not in this layout: ", "bu düzende olmayan tuş: ") + t);
                                 op.mod |= st.mod;
                                 setKey(op, st.key, t);

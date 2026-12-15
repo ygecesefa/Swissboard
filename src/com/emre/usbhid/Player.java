@@ -97,9 +97,9 @@ public class Player {
                             if (st == null) { skipped++; continue; }
                             L.current(t.substring(0, ci + 1) + "▌");
                             stroke(st.mod, st.key);
-                            if (st.dead) {
+                            if (st.next != null) {
                                 Thread.sleep(rnd(rng, s.charMin, s.charMax) / 2);
-                                stroke(0, KeyMap.KEY_SPACE);
+                                stroke(st.next.mod, st.next.key);
                             }
                             keys++;
                             long gap = rnd(rng, s.charMin, s.charMax);

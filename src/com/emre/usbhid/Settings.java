@@ -24,7 +24,8 @@ public class Settings {
 
     // Genel
     public boolean langTr = false;  // arayüz dili: false = English (varsayılan), true = Türkçe
-    public int layout = 1;          // 0 = Türkçe Q, 1 = US (varsayılan)
+    public String layout = "us";    // KeyMap düzen kimliği ("us", "tr", "de" …)
+    public boolean haptic = true;   // anlık klavyede dokunma titreşimi
     public int profile = 3;
     public int charMin, charMax, holdMin, holdMax, wordPause, lineDelay, pauseChance, pauseMin, pauseMax;
     public int startDelay = 5;
@@ -69,7 +70,9 @@ public class Settings {
         Settings s = new Settings();
         s.langTr = p.getBoolean("langTr", false);
         L.tr = s.langTr;
-        s.layout = p.getInt("layout", 1);
+        try { KeyMap.load(c.getResources().openRawResource(R.raw.layouts)); } catch (java.io.IOException ignored) {}
+        s.layout = p.getString("layoutId", p.getInt("layout", 1) == 0 ? "tr" : "us"); // eski ayar: 0 = TR-Q
+        s.haptic = p.getBoolean("haptic", true);
         s.profile = p.getInt("profile2", 3);
         int[] d = PROFILES[s.profile < PROFILES.length ? s.profile : 3];
         s.charMin = p.getInt("charMin", d[0]);
@@ -119,7 +122,7 @@ public class Settings {
 
     public void save(Context c) {
         prefs(c).edit()
-                .putBoolean("langTr", langTr).putInt("layout", layout).putInt("profile2", profile)
+                .putBoolean("langTr", langTr).putString("layoutId", layout).putBoolean("haptic", haptic).putInt("profile2", profile)
                 .putInt("charMin", charMin).putInt("charMax", charMax)
                 .putInt("holdMin", holdMin).putInt("holdMax", holdMax)
                 .putInt("wordPause", wordPause).putInt("lineDelay2", lineDelay)
@@ -139,5 +142,5 @@ public class Settings {
     }
 
     /** Switch klavyesi US düzenindedir; Nintendo modunda her zaman US. */
-    public KeyMap keyMap() { return (layout == 0 && !nintendo) ? KeyMap.trQ() : KeyMap.us(); }
+    public KeyMap keyMap() { return nintendo ? KeyMap.us() : KeyMap.byId(layout); }
 }

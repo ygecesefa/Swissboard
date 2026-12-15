@@ -18,7 +18,7 @@ Paste text on the phone and press ▶ PLAY. The target device thinks it is talki
 | --- | --- |
 | **Nintendo Switch 2** ⭐ | USB keyboard + HORI-compatible wired controller |
 | **Nintendo Switch 1** | USB keyboard + HORI-compatible wired controller |
-| **PC** (Windows / Linux / macOS) | Standard USB keyboard |
+| **PC** (Windows / Linux / macOS, BIOS/UEFI) | Standard USB keyboard + mouse |
 | **Other devices** (TV boxes, consoles, tablets, Raspberry Pi…) | Standard USB keyboard (boot keyboard) |
 
 No drivers needed: the phone shows up as a standard **USB HID boot keyboard** that every operating system understands.
@@ -30,7 +30,7 @@ No drivers needed: the phone shows up as a standard **USB HID boot keyboard** th
 ### 1. Clean main screen
 - Large text area with **▶ Play · ⏸ Pause · ■ Stop** on one screen.
 - **🎮 Switch ⇄ 💻 PC toggle** right on the main screen (Switch by default): Switch mode types in pieces of up to 32 characters with the controller flow; PC mode is a plain USB keyboard with no length limit.
-- One-tap switch between **Text** and **Ducky** modes.
+- One-tap switch between **Text**, **Ducky** and **Live** modes.
 - Quick buttons: **Paste · Clear · File · → Ducky**.
 - HID status chip — tap it to set up the gadget.
 - Live view of the line and character being typed.
@@ -54,8 +54,10 @@ No drivers needed: the phone shows up as a standard **USB HID boot keyboard** th
 - Countdown before starting (5 s by default).
 
 ### 4. Keyboard layouts
-- **Turkish Q**, including ğ ü ş ı ö ç, AltGr characters and the ^ ~ ` ´ ¨ dead keys.
-- **English (US).**
+- **560 layouts and variants** covering 130+ languages: US, UK, Turkish Q/F, German, French, Spanish, Italian, Portuguese, Nordic, Polish, Russian, Greek, Arabic, Hebrew, Japanese, Dvorak, Colemak and many more, in a searchable list.
+- **Dead keys** are handled automatically: `ê` is typed as `^` then `e`.
+- Pick the layout that is active **on the target device**: a USB keyboard sends key positions, and the target decides the letter.
+- Nintendo mode always types Text/Ducky with the US layout.
 - Optional transliteration of Turkish letters (ş→s, ı→i …).
 
 ### 5. Text mode options
@@ -83,7 +85,18 @@ No drivers needed: the phone shows up as a standard **USB HID boot keyboard** th
 - In manual mode, a **beep + vibration** tells you when it's your turn.
 - Controller test buttons: A B X Y + − ↑ ↓ ← → L R ⌂.
 
-### 8. Connection and testing
+### 8. ⌨️ Live keyboard and 🖱 touchpad
+Use the phone as a real keyboard and mouse, for example in the BIOS or when your Bluetooth keyboard doesn't work.
+- **Full physical layout:** Esc, F1–F12, Tab, Ctrl, Win, Alt, AltGr, Ins/Del, Home/End, PgUp/PgDn, PrtSc, arrows and a numpad.
+- Keys stay pressed while you hold them (hold F2/Del at boot), with up to 6 keys at once.
+- **Modifiers:** hold + another key, tap for the next key only, or long-press to lock.
+- Key labels follow the selected layout and change with **Shift** (a → A) and **AltGr**.
+- **Vibration** on key press (can be turned off in Settings).
+- A text box that sends what you type on the phone's own keyboard instantly.
+- **Touchpad (PC mode):** tap = left click, two-finger tap = right click, two-finger drag = scroll, double-tap and hold = drag.
+- Uses the USB **boot keyboard / boot mouse** protocols. Nothing is written until the target has accepted the USB device.
+
+### 9. Connection and testing
 - **Set up HID:** creates the keyboard (and, in Nintendo mode, controller) gadget. ▶ PLAY does this automatically if needed.
 - **Remove HID:** restores the phone's original USB configuration (ADB/MTP, VID/PID).
 - **Single key test:** Enter, Numpad Enter, Ctrl+Enter, Shift+Enter, Tab, Esc, arrows, Backspace, F1.
@@ -116,6 +129,8 @@ Requires the Android SDK (build-tools 36, platform 36) and a JDK:
 
 ## 🙏 Credits
 USB HID gadget approach: [kelexine/hid-gadget-module](https://github.com/kelexine/hid-gadget-module).
+
+Keyboard layout data is generated from [xkeyboard-config](https://www.freedesktop.org/wiki/Software/XKeyboardConfig/) with `tools/gen_layouts.py`. Some layouts may differ slightly from their Windows versions.
 
 ## ⚠️ Disclaimer
 This app changes your USB gadget configuration as root. Use it only on your own devices and at your own risk. If anything goes wrong, **Remove HID** returns the phone to its normal USB mode.
