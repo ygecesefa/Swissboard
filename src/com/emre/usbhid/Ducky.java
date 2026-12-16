@@ -255,7 +255,7 @@ public class Ducky {
             int max = s.maxLen > 0 ? s.maxLen : 32;
             List<String> lines = new ArrayList<>(java.util.Arrays.asList(t.split("\n", -1)));
             int n = lines.size();
-            sb.append(L.t("REM Switchboard — Nintendo mode (", "REM Switchboard — Nintendo modu (")).append(n).append(L.t(" lines)\n", " satır)\n"));
+            sb.append(L.t("REM Swissboard — Nintendo mode (", "REM Swissboard — Nintendo modu (")).append(n).append(L.t(" lines)\n", " satır)\n"));
             sb.append(L.t("REM Flow: open keyboard → type the line → OK (+ +) → wait.\n", "REM Akış: klavyeyi aç → satırı yaz → OK (+ +) → bekle.\n"));
             sb.append(L.t("REM Text is typed exactly as given.\n", "REM Metin olduğu gibi yazılır.\n"));
             String ok = s.tOk.trim();
@@ -314,7 +314,7 @@ public class Ducky {
         String[] lines = t.split("\n", -1);
         int from = Math.max(1, Math.min(s.startLine, lines.length));
         int n = lines.length;
-        sb.append(L.t("REM Switchboard — generated from text (", "REM Switchboard — metinden üretildi (")).append(n).append(L.t(" lines", " satır"))
+        sb.append(L.t("REM Swissboard — generated from text (", "REM Swissboard — metinden üretildi (")).append(n).append(L.t(" lines", " satır"))
           .append(max > 0 ? L.t(", max " + max + " characters", ", en fazla " + max + " karakter") : "").append(")\n");
         for (int i = from - 1; i < n; i++) {
             String line = lines[i];

@@ -1,14 +1,30 @@
-<p align="center"><img src="icon.png" width="160" alt="Switchboard icon"></p>
+<p align="center"><img src="docs/logo.jpg" width="420" alt="Swissboard: Android keyboard multi-tool"></p>
 
-# ⌨️ Switchboard
+# Swissboard
 
-**An Android app that turns your phone into a virtual USB keyboard — and, when needed, a Nintendo Switch controller — for any device you plug it into.**
+**The Android keyboard multi-tool.** One app that turns your phone into a keyboard, a touchpad, an automatic typer and a Nintendo Switch controller, over a USB cable or Bluetooth.
 
-Paste text on the phone and press ▶ PLAY. The target device thinks it is talking to a real USB keyboard, and the text is typed line by line, key by key, like a human would.
+- ⌨️ **Live keyboard:** a full PC keyboard on the phone screen, usable in the BIOS over USB
+- 🖱 **Touchpad:** move, click, drag and scroll
+- ▶ **Auto-typing:** paste text, press PLAY, and it is typed key by key like a human would
+- 🦆 **Ducky Script:** run keyboard macros
+- 📶 **Bluetooth:** wireless, with no root and nothing to install on the PC
+- 🌍 **560 keyboard layouts** and variants
+- 🎮 **Nintendo Switch mode:** keyboard + controller flow for the on-screen keyboard
 
-> 🎮 **Built with Nintendo Switch 2 in mind.** Nintendo mode is designed around the Switch on-screen keyboard: its 32-character limit, confirming with `+ +`, and reopening the keyboard with the controller. It also works with Switch 1, PCs and other USB hosts.
+> 🎮 **Built with Nintendo Switch 2 in mind.** Nintendo mode is designed around the Switch on-screen keyboard: its 32-character limit, confirming with `+ +`, and reopening the keyboard with the controller. It also works with Switch 1.
 
-> ⚠️ **Root required.** The app reconfigures the phone's USB gadget (ConfigFS) as root.
+> ℹ️ Swissboard was called **Switchboard** up to v3.6.0. It is the same app, and v4.0.0 installs over the old version.
+
+## 🔌 USB or 📶 Bluetooth?
+
+| | USB cable | Bluetooth |
+| --- | --- | --- |
+| Root | **Required** | Not needed |
+| Android | 5.0+ | 9+ |
+| PC: live keyboard, touchpad, Text, Ducky | ✔ | ✔ (no `PAD` command) |
+| BIOS / UEFI | ✔ | Usually not |
+| Nintendo Switch 1 / 2 | ✔ | ✘ |
 
 ---
 
@@ -18,10 +34,10 @@ Paste text on the phone and press ▶ PLAY. The target device thinks it is talki
 | --- | --- |
 | **Nintendo Switch 2** ⭐ | USB keyboard + HORI-compatible wired controller |
 | **Nintendo Switch 1** | USB keyboard + HORI-compatible wired controller |
-| **PC** (Windows / Linux / macOS, BIOS/UEFI) | Standard USB keyboard + mouse |
+| **PC** (Windows / Linux / macOS, BIOS/UEFI) | USB or Bluetooth keyboard + mouse |
 | **Other devices** (TV boxes, consoles, tablets, Raspberry Pi…) | Standard USB keyboard (boot keyboard) |
 
-No drivers needed: the phone shows up as a standard **USB HID boot keyboard** that every operating system understands.
+No drivers needed: over USB the phone shows up as a standard **HID boot keyboard**, over Bluetooth as a regular wireless keyboard and mouse.
 
 ---
 
@@ -32,6 +48,7 @@ No drivers needed: the phone shows up as a standard **USB HID boot keyboard** th
 - **🎮 Switch ⇄ 💻 PC toggle** right on the main screen (Switch by default): Switch mode types in pieces of up to 32 characters with the controller flow; PC mode is a plain USB keyboard with no length limit.
 - One-tap switch between **Text**, **Ducky** and **Live** modes.
 - Quick buttons: **Paste · Clear · File · → Ducky**.
+- **Connection button** in PC mode: 🔌 USB cable or 📶 Bluetooth.
 - HID status chip — tap it to set up the gadget.
 - Live view of the line and character being typed.
 - **Resume where you left off:** if you stop, the app remembers the line; “↺ restart” resets it.
@@ -41,7 +58,7 @@ No drivers needed: the phone shows up as a standard **USB HID boot keyboard** th
 - **English by default, Turkish available** (Settings → Language / Dil).
 
 ### 2. Getting text in
-- **Open .txt / .lua files directly** (File button, “Open with” or “Share → Switchboard”).
+- **Open .txt / .lua files directly** (File button, “Open with” or “Share → Swissboard”).
 - Accepts **shared text** from other apps.
 - Automatic check after loading: **line count, total characters, longest line**. Lines over 32 characters or hidden/unusual characters are flagged with ⚠ and the first offending line.
 - Invisible characters (BOM, zero-width space), Windows line endings, smart quotes and long dashes are cleaned up automatically.
@@ -96,7 +113,14 @@ Use the phone as a real keyboard and mouse, for example in the BIOS or when your
 - **Touchpad (PC mode):** tap = left click, two-finger tap = right click, two-finger drag = scroll, double-tap and hold = drag.
 - Uses the USB **boot keyboard / boot mouse** protocols. Nothing is written until the target has accepted the USB device.
 
-### 9. Connection and testing
+### 9. 📶 Bluetooth (new in v4.0)
+- The phone appears as a normal **Bluetooth keyboard and mouse**. No root and no companion program on the PC.
+- Works with the Live keyboard, touchpad, Text mode and Ducky Script.
+- Reconnects to the last PC, or pick another paired PC from the list.
+- A notification keeps the connection alive in the background and lets you disconnect.
+- Some phone makers disable Android's Bluetooth keyboard role. The app tells you if that is the case.
+
+### 10. USB connection and testing
 - **Set up HID:** creates the keyboard (and, in Nintendo mode, controller) gadget. ▶ PLAY does this automatically if needed.
 - **Remove HID:** restores the phone's original USB configuration (ADB/MTP, VID/PID).
 - **Single key test:** Enter, Numpad Enter, Ctrl+Enter, Shift+Enter, Tab, Esc, arrows, Backspace, F1.
@@ -105,25 +129,40 @@ Use the phone as a real keyboard and mouse, for example in the BIOS or when your
 
 ## 📲 Installation
 
-1. Download the latest `Switchboard.apk` from the [Releases](../../releases) page and install it.
-2. Open the app and grant root access.
-3. Connect the phone to the target device with a USB cable.
-4. Press ▶ PLAY — the USB HID gadget is set up automatically (or Settings ⚙ → **Set up HID**). For a PC, flip the main-screen toggle to **💻 PC**.
+Download the latest `Swissboard.apk` from the [Releases](../../releases) page and install it.
 
-**For Switch 2 / Switch 1:** keep the main-screen toggle on **🎮 Switch · 32** (default). On the console, go to where the text should be entered, leave the cursor on the button that opens the keyboard, and press ▶ PLAY.
+**PC over Bluetooth (no root)**
+1. Flip the main-screen toggle to **💻 PC**, tap the connection button and choose **📶 Bluetooth**.
+2. Tap **➕ Pair a new PC**. The phone stays visible for 3 minutes.
+3. On the PC, open Bluetooth settings → Add device, choose the phone and confirm the code on both.
+
+If the phone was already paired with that PC, remove the pairing on both sides first.
+
+**PC over USB (root)**
+1. Grant root access and connect the phone with a USB cable.
+2. Flip the toggle to **💻 PC**, then press ▶ PLAY or open **Live**. The USB keyboard is set up automatically.
+
+**Switch 2 / Switch 1 (root, USB)**
+1. Keep the toggle on **🎮 Switch · 32** (default) and connect the USB cable.
+2. On the console, go to where the text should be entered and leave the cursor on the button that opens the keyboard.
+3. Press ▶ PLAY.
+
+After updating from an older version, reboot the phone or run Settings ⚙ → **Set up HID** once.
 
 The APK is signed with a debug key. The interface is in English by default; Turkish can be selected under Settings → Language / Dil.
 
 ## ✅ Requirements
-- **Root** (su).
-- Kernel support for ConfigFS USB gadget with the HID function (`CONFIG_USB_CONFIGFS_F_HID`) — present in most modern rooted kernels.
-- Android 5.0+ (API 21).
-- A USB cable that carries data between the phone and the target (OTG / C-to-C if needed).
+**Bluetooth:** Android 9+ and a phone that allows the Bluetooth HID device role.
+
+**USB:**
+- **Root** (su), Android 5.0+ (API 21).
+- Kernel support for ConfigFS USB gadget with the HID function (`CONFIG_USB_CONFIGFS_F_HID`), present in most modern rooted kernels.
+- A USB cable that carries data (OTG / C-to-C if needed).
 
 ## 🛠️ Building (no Gradle)
 Requires the Android SDK (build-tools 36, platform 36) and a JDK:
 ```sh
-./build.sh      # output: ../Switchboard.apk
+./build.sh      # output: ../Swissboard.apk
 ```
 `build.sh` runs `aapt2` → `javac` → `d8` → `zipalign` → `apksigner`, and creates `debug.keystore` if it doesn't exist.
 
@@ -133,4 +172,6 @@ USB HID gadget approach: [kelexine/hid-gadget-module](https://github.com/kelexin
 Keyboard layout data is generated from [xkeyboard-config](https://www.freedesktop.org/wiki/Software/XKeyboardConfig/) with `tools/gen_layouts.py`. Some layouts may differ slightly from their Windows versions.
 
 ## ⚠️ Disclaimer
-This app changes your USB gadget configuration as root. Use it only on your own devices and at your own risk. If anything goes wrong, **Remove HID** returns the phone to its normal USB mode.
+In USB mode this app changes your USB gadget configuration as root. Use it only on your own devices and at your own risk. If anything goes wrong, **Remove HID** returns the phone to its normal USB mode.
+
+Swissboard is an independent project. It is not affiliated with or endorsed by Nintendo, HORI or any pocket knife maker.

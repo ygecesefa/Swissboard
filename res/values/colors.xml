@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_bg">#3868AC</color>
+    <color name="ic_bg">#1F232C</color>
     <!-- Switch 2 ana menüsü esinli açık tema -->
     <color name="bg">#EBEBEB</color>
     <color name="card">#FFFFFF</color>

@@ -106,7 +106,8 @@ public class KeyboardActivity extends Activity {
         io.execute(() -> {
             try {
                 if (!Hid.get().isReady(s.nintendo)) {
-                    say(L.t("Setting up HID keyboard… (grant root)", "HID klavye kuruluyor… (root izni ver)"), false);
+                    say(s.wireless() ? L.t("Connecting over Bluetooth…", "Bluetooth ile bağlanıyor…")
+                            : L.t("Setting up HID keyboard… (grant root)", "HID klavye kuruluyor… (root izni ver)"), false);
                     Hid.get().setup(s);
                 }
                 if (!s.nintendo && !Hid.get().mouseReady()) Hid.get().setup(s); // eski kurulumda fare yoktu
@@ -117,7 +118,7 @@ public class KeyboardActivity extends Activity {
                     say(L.t("HID ready, but not connected (USB: ", "HID hazır ama bağlı değil (USB: ") + st
                             + L.t("). Plug into a running PC.", "). Açık bir PC'ye tak."), true);
                 else
-                    say(ok ? L.t("● Ready · ", "● Hazır · ") + km.name : L.t("HID setup failed ✘", "HID kurulamadı ✘"), !ok);
+                    say(ok ? L.t("● Ready · ", "● Hazır · ") + (s.wireless() ? "Bluetooth · " : "") + km.name : L.t("HID setup failed ✘", "HID kurulamadı ✘"), !ok);
             } catch (IOException e) {
                 say(L.t("Error: ", "Hata: ") + e.getMessage(), true);
             }

@@ -362,7 +362,7 @@ public class SettingsActivity extends Activity {
             Button kb = button(kr, k[0], v -> sendKey(k[0], k[1]));
             kb.setTextSize(12);
         }
-        note(L.t("Switchboard · kelexine/hid-gadget-module method (ConfigFS HID). Root required.", "Switchboard · kelexine/hid-gadget-module yöntemi (ConfigFS HID). Root gerekir."));
+        note(L.t("Swissboard · kelexine/hid-gadget-module method (ConfigFS HID). USB needs root, Bluetooth does not.", "Swissboard · kelexine/hid-gadget-module yöntemi (ConfigFS HID). USB root ister, Bluetooth istemez."));
     }
 
     private EditText tDownEdit, tOpenEdit;

@@ -25,6 +25,7 @@ public class Settings {
     // Genel
     public boolean langTr = false;  // arayüz dili: false = English (varsayılan), true = Türkçe
     public String layout = "us";    // KeyMap düzen kimliği ("us", "tr", "de" …)
+    public boolean bluetooth = false; // PC modunda USB yerine Bluetooth
     public boolean haptic = true;   // anlık klavyede dokunma titreşimi
     public int profile = 3;
     public int charMin, charMax, holdMin, holdMax, wordPause, lineDelay, pauseChance, pauseMin, pauseMax;
@@ -73,6 +74,7 @@ public class Settings {
         try { KeyMap.load(c.getResources().openRawResource(R.raw.layouts)); } catch (java.io.IOException ignored) {}
         s.layout = p.getString("layoutId", p.getInt("layout", 1) == 0 ? "tr" : "us"); // eski ayar: 0 = TR-Q
         s.haptic = p.getBoolean("haptic", true);
+        s.bluetooth = p.getBoolean("bluetooth", false);
         s.profile = p.getInt("profile2", 3);
         int[] d = PROFILES[s.profile < PROFILES.length ? s.profile : 3];
         s.charMin = p.getInt("charMin", d[0]);
@@ -117,12 +119,16 @@ public class Settings {
         s.duckyMode = p.getBoolean("duckyMode", false);
         s.textBuf = p.getString("text", "");
         s.duckyBuf = p.getString("ducky", "");
+        Hid.route(c, s.wireless());
         return s;
     }
 
+    /** Bluetooth yalnız PC modunda (Switch, Bluetooth klavye kabul etmez). */
+    public boolean wireless() { return bluetooth && !nintendo && BtService.supported(); }
+
     public void save(Context c) {
         prefs(c).edit()
-                .putBoolean("langTr", langTr).putString("layoutId", layout).putBoolean("haptic", haptic).putInt("profile2", profile)
+                .putBoolean("langTr", langTr).putString("layoutId", layout).putBoolean("haptic", haptic).putBoolean("bluetooth", bluetooth).putInt("profile2", profile)
                 .putInt("charMin", charMin).putInt("charMax", charMax)
                 .putInt("holdMin", holdMin).putInt("holdMax", holdMax)
                 .putInt("wordPause", wordPause).putInt("lineDelay2", lineDelay)
@@ -139,6 +145,7 @@ public class Settings {
                 .putBoolean("duckyMode", duckyMode)
                 .putString("text", textBuf).putString("ducky", duckyBuf)
                 .apply();
+        Hid.route(c, wireless());
     }
 
     /** Switch klavyesi US düzenindedir; Nintendo modunda her zaman US. */

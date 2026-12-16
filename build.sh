@@ -24,5 +24,5 @@ KS=debug.keystore
 [ -f $KS ] || keytool -genkeypair -keystore $KS -storepass android -keypass android \
   -alias usbhid -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=UsbHID" >/dev/null
 java -jar $BT/lib/apksigner.jar sign --ks $KS --ks-pass pass:android --key-pass pass:android \
-  --out ../Switchboard.apk $OUT/aligned.apk
-echo "OK -> $(cd .. && pwd)/Switchboard.apk"
+  --out ../Swissboard.apk $OUT/aligned.apk
+echo "OK -> $(cd .. && pwd)/Swissboard.apk"

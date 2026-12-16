@@ -34,7 +34,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
-    private static final int REQ_OPEN = 1;
+    private static final int REQ_OPEN = 1, REQ_BT_ON = 2, REQ_BT_VISIBLE = 3, REQ_BT_PERM = 4;
     private static final int MENU_SETTINGS = 1;
 
     private Settings s;
@@ -74,6 +74,8 @@ public class MainActivity extends Activity {
             if (builtTr != L.tr) { recreate(); return; } // dil değişti
             applyModeUi();
         }
+        listenBluetooth();
+        BtService.sync(this, s);
         refreshHidChip();
     }
 
@@ -175,6 +177,96 @@ public class MainActivity extends Activity {
         swMode.setChecked(s.nintendo);
         applyingMode = false;
         swMode.setText(s.nintendo ? L.t("🎮 Switch · 32", "🎮 Switch · 32") : "💻 PC");
+        showConnection();
+    }
+
+    // ---------------- Bağlantı: USB / Bluetooth ----------------
+
+    private Button connBtn;
+
+    private void showConnection() {
+        if (connBtn == null) return;
+        connBtn.setVisibility(s.nintendo ? View.GONE : View.VISIBLE);
+        String t = L.t("🔌 USB cable", "🔌 USB kablosu");
+        if (s.wireless()) {
+            String h = BtHid.get(this).hostName();
+            t = "📶 Bluetooth · " + (h.isEmpty() ? L.t("not connected", "bağlı değil") : h);
+        }
+        connBtn.setText(t + "  ▾");
+    }
+
+    private void listenBluetooth() {
+        if (!BtService.supported()) return;
+        BtHid.onChange = () -> ui.post(() -> { showConnection(); refreshHidChip(); });
+    }
+
+    private void pickConnection() {
+        if (busy) { setStatus(L.t("Can't change the connection while playing.", "Oynatma sürerken bağlantı değiştirilemez."), true); return; }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(L.t("Connection to the PC", "PC bağlantısı"))
+                .setItems(new String[]{L.t("🔌 USB cable (root, also works in BIOS)", "🔌 USB kablosu (root, BIOS'ta da çalışır)"),
+                        L.t("📶 Bluetooth (wireless, no root)", "📶 Bluetooth (kablosuz, root gerekmez)")}, (d, i) -> {
+                    if (i == 0) setBluetooth(false); else btChoose();
+                }).show();
+    }
+
+    private void setBluetooth(boolean on) {
+        s.bluetooth = on;
+        s.save(this);
+        BtService.sync(this, s);
+        showConnection();
+        refreshHidChip();
+    }
+
+    /** İzin ve Bluetooth açık mı diye bakar, sonra PC listesini gösterir. */
+    private void btChoose() {
+        if (!BtService.supported()) { setStatus(L.t("Bluetooth mode needs Android 9 or newer.", "Bluetooth modu Android 9 ve üstünü ister."), true); return; }
+        if (!BtService.permitted(this)) {
+            requestPermissions(new String[]{"android.permission.BLUETOOTH_CONNECT", "android.permission.BLUETOOTH_ADVERTISE"}, REQ_BT_PERM);
+            return;
+        }
+        BtHid bt = BtHid.get(this);
+        if (bt.adapter() == null) { setStatus(L.t("This phone has no Bluetooth.", "Bu telefonda Bluetooth yok."), true); return; }
+        if (!bt.adapter().isEnabled()) {
+            startActivityForResult(new Intent(android.bluetooth.BluetoothAdapter.ACTION_REQUEST_ENABLE), REQ_BT_ON);
+            return;
+        }
+        setBluetooth(true);
+        final java.util.List<android.bluetooth.BluetoothDevice> devs = bt.bonded();
+        String[] items = new String[devs.size() + 1];
+        items[0] = L.t("➕ Pair a new PC", "➕ Yeni PC eşleştir");
+        for (int i = 0; i < devs.size(); i++) items[i + 1] = BtHid.name(devs.get(i));
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(L.t("Bluetooth: choose the PC", "Bluetooth: PC'yi seç"))
+                .setItems(items, (d, i) -> {
+                    if (i == 0) btRun(L.t("Preparing the Bluetooth keyboard…", "Bluetooth klavye hazırlanıyor…"), () -> {
+                        bt.ensureRegistered();
+                        ui.post(() -> startActivityForResult(new Intent(android.bluetooth.BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE)
+                                .putExtra(android.bluetooth.BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 180), REQ_BT_VISIBLE));
+                    });
+                    else btRun(L.t("Connecting to ", "Bağlanıyor: ") + items[i] + "…", () -> {
+                        bt.switchTo(devs.get(i - 1));
+                        setStatus(L.t("Bluetooth connected ✔", "Bluetooth bağlandı ✔"), false);
+                    });
+                }).show();
+    }
+
+    private interface BtJob { void run() throws IOException; }
+
+    private void btRun(String msg, BtJob j) {
+        setStatus(msg, false);
+        new Thread(() -> {
+            try { j.run(); } catch (IOException e) { setStatus(e.getMessage(), true); }
+        }).start();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] p, int[] r) {
+        super.onRequestPermissionsResult(req, p, r);
+        if (req != REQ_BT_PERM) return;
+        if (BtService.permitted(this)) btChoose();
+        else setStatus(L.t("Bluetooth needs the “Nearby devices” permission (phone Settings → Apps → Swissboard).",
+                "Bluetooth için “Yakındaki cihazlar” izni gerekli (telefon Ayarlar → Uygulamalar → Swissboard)."), true);
     }
 
     /** Switch (32 sınırı, kumanda) ⇄ PC (sınırsız, normal klavye). */
@@ -185,6 +277,7 @@ public class MainActivity extends Activity {
         s.nintendo = nin;
         s.maxLen = nin ? 32 : 0;
         s.save(this);
+        BtService.sync(this, s);
         showMode();
         setStatus(nin ? L.t("Switch mode: lines are typed in pieces of up to 32 characters.", "Switch modu: satırlar en fazla 32 karakterlik parçalarla yazılır.")
                 : L.t("PC mode: normal USB keyboard, no 32-character limit.", "PC modu: normal USB klavye, 32 karakter sınırı yok."), false);
@@ -272,7 +365,7 @@ public class MainActivity extends Activity {
         logo.setElevation(dp(2));
         top.addView(logo, new LinearLayout.LayoutParams(dp(40), dp(40)));
         TextView title = new TextView(this);
-        title.setText("Switchboard");
+        title.setText("Swissboard");
         title.setTextSize(19);
         title.setSingleLine(true);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -337,6 +430,16 @@ public class MainActivity extends Activity {
         rgl.topMargin = dp(14);
         rgl.bottomMargin = dp(10);
         root.addView(modes, rgl);
+
+        // PC modunda bağlantı seçimi: USB kablosu ya da Bluetooth
+        connBtn = new Button(this);
+        Ui.pill(connBtn, Ui.CARD, Ui.INK);
+        connBtn.setTextSize(14);
+        connBtn.setSingleLine(true);
+        connBtn.setOnClickListener(v -> pickConnection());
+        LinearLayout.LayoutParams cnl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42));
+        cnl.bottomMargin = dp(10);
+        root.addView(connBtn, cnl);
 
         // Yazı kartı
         LinearLayout card = new LinearLayout(this);
@@ -539,6 +642,13 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == REQ_BT_ON) { if (res == RESULT_OK) btChoose(); return; }
+        if (req == REQ_BT_VISIBLE) {
+            if (res == RESULT_CANCELED) setStatus(L.t("Pairing cancelled.", "Eşleştirme iptal edildi."), true);
+            else setStatus(L.t("The phone is visible for 3 minutes. On the PC: Bluetooth settings → Add device → choose this phone, then confirm the code on both.\nAlready paired before? Remove the pairing on both first.",
+                    "Telefon 3 dakika görünür. PC'de: Bluetooth ayarları → Cihaz ekle → bu telefonu seç, kodu iki tarafta da onayla.\nDaha önce eşleştiyse önce iki taraftan da eşleşmeyi sil."), false);
+            return;
+        }
         if (req != REQ_OPEN || res != RESULT_OK || data == null || data.getData() == null) return;
         loadUri(data.getData());
     }
@@ -601,13 +711,14 @@ public class MainActivity extends Activity {
 
     /** HID'i kurar (arka plan iş parçacığında çağrılmalı). Başarılı mı döner. */
     private boolean doSetup() {
-        setStatus(s.nintendo ? L.t("Setting up keyboard + Switch controller… (grant root)", "Klavye + Switch kumandası kuruluyor… (root izni ver)")
+        setStatus(s.wireless() ? L.t("Connecting over Bluetooth…", "Bluetooth ile bağlanıyor…")
+                : s.nintendo ? L.t("Setting up keyboard + Switch controller… (grant root)", "Klavye + Switch kumandası kuruluyor… (root izni ver)")
                 : L.t("Setting up HID keyboard… (grant root)", "HID klavye kuruluyor… (root izni ver)"), false);
         boolean ok = false;
         try {
             RootShell.Result r = Hid.get().setup(s);
             ok = Hid.get().isReady(s.nintendo);
-            setStatus(ok ? L.t("HID ready ✔", "HID hazır ✔") : L.t("HID setup failed ✘\n", "HID kurulamadı ✘\n") + r.out, !ok);
+            setStatus(ok ? s.wireless() ? L.t("Bluetooth connected ✔", "Bluetooth bağlandı ✔") : L.t("HID ready ✔", "HID hazır ✔") : L.t("HID setup failed ✘\n", "HID kurulamadı ✘\n") + r.out, !ok);
         } catch (IOException e) {
             setStatus(L.t("Setup error: ", "Kurulum hatası: ") + e.getMessage(), true);
         }

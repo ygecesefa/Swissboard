@@ -130,10 +130,19 @@ public class Hid {
             "echo '" + L.t("Back to normal USB mode.", "Normal USB moduna dönüldü.") + "'");
     }
 
+    /** null = USB kablosu (root), değilse Bluetooth. */
+    private volatile BtHid bt;
+
+    static void route(android.content.Context c, boolean wireless) {
+        INSTANCE.bt = wireless ? BtHid.get(c) : null;
+    }
+
     public synchronized RootShell.Result checkRoot() throws IOException { return sh.run("id", 20000); }
 
     /** Gerekli cihaz dosyaları var mı? */
     public synchronized boolean isReady(boolean needPad) throws IOException {
+        BtHid b = bt;
+        if (b != null && !needPad) return b.connected();
         String c = "[ -c " + KBD + " ] && [ -L /config/usb_gadget/g1/configs/*/hid.gs1 ]";
         if (needPad) c += " && [ -c " + PAD + " ] && [ -L /config/usb_gadget/g1/configs/*/hid.pad ]";
         else c += " && ! [ -L /config/usb_gadget/g1/configs/*/hid.pad ]";
@@ -142,10 +151,14 @@ public class Hid {
 
     /** Fare (yalnız PC modunda kurulur) hazır mı? */
     public synchronized boolean mouseReady() throws IOException {
+        BtHid b = bt;
+        if (b != null) return true;
         return sh.run("[ -c " + MOUSE + " ] && [ -L /config/usb_gadget/g1/configs/*/hid.mouse ]", 15000).ok();
     }
 
     public synchronized RootShell.Result setup(Settings s) throws IOException {
+        BtHid b = bt;
+        if (b != null) { b.connect(); return new RootShell.Result(0, "Bluetooth: " + b.hostName()); }
         closeFds();
         RootShell.Result id = checkRoot();
         if (!id.out.contains("uid=0")) throw new IOException(L.t("could not get root: ", "root alınamadı: ") + id.out);
@@ -190,12 +203,16 @@ public class Hid {
     private static final String KBD_RELEASE = oct(new int[8]);
 
     public synchronized void report(int mod, int key) throws IOException {
+        BtHid b = bt;
+        if (b != null) { b.keys(mod, key); return; }
         openKbd();
         write("printf '" + oct(new int[]{mod, 0, key, 0, 0, 0, 0, 0}) + "' >&3");
     }
 
     /** Aynı anda en fazla 6 tuş (6KRO boot raporu). */
     public synchronized void reportKeys(int mod, int[] keys) throws IOException {
+        BtHid b = bt;
+        if (b != null) { b.keys(mod, keys); return; }
         openKbd();
         int[] r = new int[8];
         r[0] = mod & 0xff;
@@ -204,11 +221,22 @@ public class Hid {
     }
 
     public synchronized void release() throws IOException {
+        BtHid b = bt;
+        if (b != null) { b.keys(0); return; }
         openKbd();
         write("printf '" + KBD_RELEASE + "' >&3");
     }
 
     public synchronized void tap(int mod, int key) throws IOException {
+        BtHid b = bt;
+        if (b != null) {
+            if (mod != 0) { b.keys(mod); android.os.SystemClock.sleep(8); }
+            b.keys(mod, key);
+            android.os.SystemClock.sleep(12);
+            b.keys(0);
+            android.os.SystemClock.sleep(8);
+            return;
+        }
         openKbd();
         String cmd = "";
         if (mod != 0) cmd = "printf '" + oct(new int[]{mod, 0, 0, 0, 0, 0, 0, 0}) + "' >&3 && ";
@@ -217,6 +245,8 @@ public class Hid {
 
     /** Fare raporu: düğmeler (bit0 sol, bit1 sağ, bit2 orta), dx, dy, tekerlek (-127..127). */
     public synchronized void mouse(int buttons, int dx, int dy, int wheel) throws IOException {
+        BtHid b = bt;
+        if (b != null) { b.mouse(buttons, clamp(dx), clamp(dy), clamp(wheel)); return; }
         openMouse();
         write("printf '" + oct(new int[]{buttons & 7, clamp(dx), clamp(dy), clamp(wheel)}) + "' >&5");
     }
@@ -247,6 +277,8 @@ public class Hid {
 
     /** USB durumu: configured = hedef cihazı kabul etti. */
     public synchronized String usbState() throws IOException {
+        BtHid b = bt;
+        if (b != null) return b.connected() ? "configured" : "bluetooth";
         RootShell.Result r = sh.run("cat " + statePath() + " 2>/dev/null", 5000);
         return r.out.trim();
     }
